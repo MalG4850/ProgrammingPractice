@@ -4,8 +4,8 @@ USE hospital_db;
 CREATE TABLE IF NOT EXISTS patients (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    age INT,
-    gender VARCHAR(10),
-    disease VARCHAR(100),
-    appointment VARCHAR(50)
+    age INT NOT NULL,
+    gender VARCHAR(10) NOT NULL,
+    disease VARCHAR(100) NOT NULL,
+    appointment VARCHAR(50) NOT NULL
 );

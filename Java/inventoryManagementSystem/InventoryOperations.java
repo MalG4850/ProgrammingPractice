@@ -2,7 +2,6 @@ import java.util.*;
 
 public class InventoryOperations {
 
-    // -------- Collection based operations --------
     public void addInventory(Collection<Product> inventory, Product product) {
         inventory.add(product);
         System.out.println("Product added.");
@@ -69,7 +68,6 @@ public class InventoryOperations {
         }
     }
 
-    // -------- Map (HashMap) specific operations --------
     public void addInventory(Map<Long, Product> inventory, Product product) {
         if (inventory.containsKey(product.id)) {
             System.out.println("Product with this ID already exists.");

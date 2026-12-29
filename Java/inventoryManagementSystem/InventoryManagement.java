@@ -47,7 +47,6 @@ public class InventoryManagement {
         System.out.println("Goodbye!");
     }
 
-    // -------- Structure creation --------
     private static Object createStructure(int choice) {
         return switch (choice) {
             case 1 -> new ArrayList<Product>();
@@ -64,7 +63,6 @@ public class InventoryManagement {
         };
     }
 
-    // -------- Input helpers --------
     private static int readInt() {
         while (true) {
             try {
@@ -108,7 +106,6 @@ public class InventoryManagement {
         }
     }
 
-    // -------- Operation delegates --------
     private static void addProduct(Object inventory) {
         Product p = readProduct();
         if (inventory instanceof Collection<?> c) {
@@ -139,7 +136,7 @@ public class InventoryManagement {
         long id = readLong("Enter ID to update: ");
         System.out.println("Enter new product details:");
         Product updated = readProduct();
-        updated.id = id; // keep same ID
+        updated.id = id;
         if (inventory instanceof Collection<?> c) {
             @SuppressWarnings("unchecked")
             Collection<Product> col = (Collection<Product>) c;

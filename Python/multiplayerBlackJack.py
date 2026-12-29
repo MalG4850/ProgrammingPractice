@@ -1,7 +1,11 @@
+import os
 import random
 import time  # Added for delays
 
-def slow_print(text, delay=1):
+def clear_screen() -> None:
+  os.system("cls" if os.name == "nt" else "clear")
+
+def slow_print(text, delay=0.75):
     """Prints text with a delay after each non-empty line (1 second by default)."""
     lines = text.split('\n')
     for line in lines:
@@ -12,9 +16,9 @@ def slow_print(text, delay=1):
 def displayMenu():
     # Using regular print for menu to avoid excessive delays (adjust if needed)
     print("\n--------------BlackJack CLI--------------")
-    print("\n\n1. Rule Set")
-    print("2. Play a Game")
-    print("3. Exit")
+    print("\n\n[1] Rule Set")
+    print("[2] Play a Game")
+    print("[0] Exit")
     
 def showRuleSet():
     slow_print("BlackJack Rules:")
@@ -28,6 +32,7 @@ def showRuleSet():
     slow_print("7. Dealer reveals hidden card after all players finish. Hits until ≥17 (soft 17 = A+6, hits on soft 17).")
     slow_print("8. Bust (total >21) = lose. Win if total > dealer (without bust). Push = tie.\n\n")
     input("Press Enter to go to main menu: ")
+    clear_screen()
     
 def playGame():
     # --------------------------- Step 1: Collect Player Info ---------------------------
@@ -91,7 +96,9 @@ def playGame():
     def draw_card():
         if not deck:
             slow_print("Deck empty! Reshuffling...")
-            deck.extend([(rank, suit) for suit in suits for rank in ranks])
+            in_play = [c for hs in player_hands.values() for h in hs for c in h['cards']] + dealer_hand
+            full = [(rank, suit) for suit in suits for rank in ranks]
+            deck.extend([c for c in full if c not in in_play])
             random.shuffle(deck)
         return deck.pop()
     
@@ -102,7 +109,7 @@ def playGame():
         if dealer_hand_revealed:
             dealer_total, _ = calculate_hand(dealer_hand)
             dealer_str = ", ".join([f"{card}" for card in dealer_hand])
-            slow_print(f"Dealer's Hand: [{dealer_str}] Total: {dealer_total}")
+            slow_print(f"Dealer's Hand: [{dealer_str}] \t Total: {dealer_total}")
         else:
             visible = dealer_hand[0] if dealer_hand else ""
             hidden_count = len(dealer_hand) - 1
@@ -123,59 +130,10 @@ def playGame():
                 total, is_soft = calculate_hand(hand_cards)
                 hand_str = ", ".join([f"{card}" for card in hand_cards])
                 status = " (Soft)" if is_soft else ""
-                slow_print(f"{prefix} {hand_idx+1}: [{hand_str}] Total: {total}{status}")
+                slow_print(f"{prefix} {hand_idx+1}: [{hand_str}]\t Total: {total}{status}")
         slow_print("-------------------------------------------")
     
-    # --------------------------- Step 3: Immediate Blackjack Check ---------------------------
-    dealer_blackjack = check_blackjack(dealer_hand)
-    if dealer_blackjack:
-        dealer_hand_revealed = True
-        slow_print(f"\nDealer's Hand: {dealer_hand}")
-        slow_print("Dealer has Blackjack!")
-        # Check each player's hands
-        for name in player_names:
-            hands = player_hands[name]
-            bj_hands = []
-            for hand_idx, hand_info in enumerate(hands):
-                if check_blackjack(hand_info['cards']):
-                    bj_hands.append(hand_idx + 1)
-            if bj_hands:
-                slow_print(f"{name}'s Hand(s) {bj_hands} also have Blackjack → Push!")
-            else:
-                slow_print(f"{name} has no Blackjack → You lose!")
-        input("Press Enter to continue...")
-        return  # End game early
-    
-    # Check for immediate player Blackjacks
-    any_player_bj = False
-    for name in player_names:
-        hands = player_hands[name]
-        for hand_info in hands:
-            if check_blackjack(hand_info['cards']):
-                any_player_bj = True
-                break
-        if any_player_bj:
-            break  # At least one player has BJ; proceed to check all
-    
-    if any_player_bj:
-        dealer_hand_revealed = True  # Reveal dealer's hand for fairness
-        slow_print("\nDealer reveals hidden card:")
-        slow_print(f"Dealer's Hand: {dealer_hand}")
-        for name in player_names:
-            hands = player_hands[name]
-            winning_hands = []
-            for hand_idx, hand_info in enumerate(hands):
-                if check_blackjack(hand_info['cards']):
-                    winning_hands.append(hand_idx + 1)
-            if winning_hands:
-                slow_print(f"\n{name}'s Hand(s) {winning_hands} have Blackjack!")
-                # Check if dealer also has BJ (handled earlier) → else, player wins
-                if not dealer_blackjack:
-                    slow_print(f"{name} wins with Blackjack!")
-            else:
-                slow_print(f"\n{name} has no Blackjack.")
-        input("Press Enter to continue...")
-        return
+    # --------------------------- Step 3: Blackjacks resolve normally in Step 6 ---------------------------
     
     # --------------------------- Step 4: Player Turns (Sequential with Enhanced Visibility) ---------------------------
     slow_print("\nStarting player turns...")
@@ -193,10 +151,15 @@ def playGame():
                 slow_print(f"\n{player_name}'s Hand {hand_idx+1} is already bust (total {total}) → Skipping.")
                 hand_idx += 1
                 continue
+            # Split aces: one card each, auto-stand
+            if current_hand_info.get('split_aces'):
+                slow_print(f"\n{player_name}'s Hand {hand_idx+1} (split aces) stands.")
+                hand_idx += 1
+                continue
             
-            # Check for Blackjack (post-split)
-            if check_blackjack(current_hand):
-                slow_print(f"\n{player_name}'s Hand {hand_idx+1} has Blackjack → Automatically wins!")
+            # 21 (incl. blackjack) stands automatically; resolved in Step 6
+            if total == 21:
+                slow_print(f"\n{player_name}'s Hand {hand_idx+1} stands on 21.")
                 hand_idx += 1
                 continue
             
@@ -221,7 +184,7 @@ def playGame():
             # --------------------------- Process Action ---------------------------
             if action == 'stand':
                 total, is_soft = calculate_hand(current_hand)
-                slow_print(f"\n{player_name} stands on Hand {hand_idx+1}. Total: {total} {'(Soft)' if is_soft else ''}")
+                slow_print(f"\n{player_name} stands on Hand {hand_idx+1}.\t Total: {total} {'(Soft)' if is_soft else ''}")
                 hand_idx += 1  # Move to next hand
                 continue
             
@@ -235,8 +198,9 @@ def playGame():
                 split_card2 = draw_card()
                 
                 # Create split hands (mark as split=True)
-                split_hand1 = {"cards": [original_hand[0], split_card1], "is_split": True}
-                split_hand2 = {"cards": [original_hand[1], split_card2], "is_split": True}
+                is_ace = original_hand[0][0] == 'A'
+                split_hand1 = {"cards": [original_hand[0], split_card1], "is_split": True, "split_aces": is_ace}
+                split_hand2 = {"cards": [original_hand[1], split_card2], "is_split": True, "split_aces": is_ace}
                 
                 # Insert new split hands (preserves original index)
                 current_hands.insert(hand_idx, split_hand1)
@@ -269,6 +233,10 @@ def playGame():
                     # Recalculate total and check bust
                     total, is_soft = calculate_hand(current_hand)
                     slow_print(f"{player_name}'s Hand {hand_idx+1} total: {total} {'(Soft)' if is_soft else ''}")
+                    if total == 21:
+                        slow_print(f"{player_name} hits 21 → stands.")
+                        hit_loop = False
+                        break
                     
                     if total > 21:
                         slow_print(f"{player_name}'s Hand {hand_idx+1} has busted (total {total})!")
@@ -370,9 +338,11 @@ def playGame():
     slow_print("2. Doubling down (double bet and draw 1 card).")
     slow_print("3. Insurance bets (bet against dealer’s Blackjack if they show an Ace).")
     input("Press Enter to return to main menu...")
+    clear_screen()
     return
 
 def main():
+    clear_screen()
     while True:
         displayMenu()
         choice = input("\n\nWelcome to the BlackJack CLI! Choose a valid option from the above: ").strip()
@@ -383,8 +353,9 @@ def main():
         elif choice.lower() in ["2", "play", "play a game", "play game"]:
             playGame()
             
-        elif choice.lower() in ["3", "exit"]:
-            print("Goodbye!")
+        elif choice.lower() in ["0", "exit"]:
+            slow_print("Goodbye!")
+            clear_screen()
             break
             
         else:

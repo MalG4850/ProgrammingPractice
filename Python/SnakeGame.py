@@ -2,7 +2,6 @@ import random
 import time
 import turtle
 from enum import Enum, auto
-from typing import List
 
 
 class Direction(Enum):
@@ -23,12 +22,12 @@ class SnakeGame:
         self.screen.title("Snake Game: Modernized")
         self.screen.setup(width=800, height=700)
         self.screen.tracer(0)
-        
+
         # Grid and Border Turtles
         self.grid_drawer = turtle.Turtle()
         self.grid_drawer.hideturtle()
         self.grid_drawer.speed(0)
-        
+
         self.border_drawer = turtle.Turtle()
         self.border_drawer.hideturtle()
         self.border_drawer.speed(0)
@@ -38,10 +37,10 @@ class SnakeGame:
         self.fruit = self._create_turtle("circle", "red", (50, 50))
         self.scoring = self._create_scoring_turtle()
         self.game_over_text = self._create_overlay_turtle()
-        
-        self.segments: List[turtle.Turtle] = []
+
+        self.segments: list[turtle.Turtle] = []
         self.is_running: bool = True
-        
+
         self._setup_bindings()
         self._reset_game()
 
@@ -52,28 +51,28 @@ class SnakeGame:
         self.game_active = True
         self.current_direction = Direction.STOP
         self.can_change_direction = True # Lock for tick-based movement
-        
+
         # Clean up segments
         for segment in self.segments:
             segment.goto(1000, 1000)
             segment.hideturtle()
         self.segments.clear()
-        
+
         # Reset positions
         self.snake.goto(10, 10)
         self.fruit.goto(50, 50)
         self.fruit.showturtle()
         self.snake.showturtle()
-        
+
         self.screen.bgcolor("light grey")
         self.game_over_text.clear()
-        
+
         # Redraw visuals
         self.grid_drawer.clear()
         self.border_drawer.clear()
         self._draw_grid()
         self._draw_border()
-        
+
         # Reset score display
         self.scoring.clear()
         self.scoring.write("Score: 0", align="center", font=("Courier", 24, "bold"))
@@ -210,7 +209,7 @@ class SnakeGame:
     def end_game(self) -> None:
         """Ends the game and displays final score and options."""
         self.game_active = False
-        
+
         # Visual cleanup for Game Over
         self.grid_drawer.clear()
         self.border_drawer.clear()
@@ -218,7 +217,7 @@ class SnakeGame:
         self.fruit.hideturtle()
         for segment in self.segments:
             segment.hideturtle()
-        
+
         self.screen.bgcolor("black")
         self.game_over_text.write(
             f"GAME OVER\nFinal Score: {self.score}\n\n"
@@ -236,7 +235,7 @@ class SnakeGame:
             if self.game_active:
                 # Allow direction change for this tick
                 self.can_change_direction = True
-                
+
                 # Border Collision
                 if (
                     abs(self.snake.xcor()) > 290
@@ -267,7 +266,7 @@ class SnakeGame:
 
                 # Move Body segments
                 head_x, head_y = self.snake.xcor(), self.snake.ycor()
-                
+
                 # Check for self-collision
                 if self.current_direction != Direction.STOP:
                     for segment in self.segments:
